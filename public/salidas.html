@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salidas - Celestial Servicios</title>
+    <style>
+        /* Estilos originales mantenidos */
+        :root { --primary-color: #50b8bf; --secondary-color: #fff; --text-color: #333; }
+        body { margin: 0; font-family: 'Arial', sans-serif; display: flex; min-height: 100vh; }
+        .app { display: flex; width: 100%; }
+        
+        .nav { width: 240px; background: var(--primary-color); color: white; padding: 20px; height: 100vh; position: sticky; top: 0; }
+        .nav-list { list-style: none; padding: 0; }
+        .nav-item { padding: 12px 0; cursor: pointer; display: flex; gap: 10px; color: white; }
+        .nav-item a { text-decoration: none; color: white; }
+        
+        .content { flex: 1; padding: 20px; background: var(--secondary-color); overflow-y: auto; }
+        .card { background: white; border-radius: 15px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .btn-primary { background: var(--primary-color); color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; }
+        
+        .table-header, .table-row { display: grid; grid-template-columns: 1fr 2fr 1fr 1fr 1fr; gap: 20px; padding: 10px 0; border-bottom: 1px solid #eee; align-items: center; }
+        .table-header { font-weight: bold; background: #f9f9f9; }
+
+        /* Modal */
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .form-container { background: white; padding: 30px; border-radius: 15px; max-width: 400px; width: 100%; position: relative; }
+        .form-input { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; margin-bottom: 15px; }
+        .btn-close { position: absolute; top: 10px; right: 10px; cursor: pointer; font-size: 20px; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <nav class="nav">
+            <h3>Celestial DB</h3>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="inicio.html">Inicio</a></li>
+                <li class="nav-item"><a href="entradas.html">Entradas</a></li>
+                <li class="nav-item"><strong>Salidas</strong></li>
+                <li class="nav-item"><a href="produccion.html">Producción</a></li>
+                <li class="nav-item"><a href="inventario.html">Inventario</a></li>
+                <li class="nav-item"><a href="recetas.html">Ficha Técnica</a></li> <!-- NUEVO -->
+            </ul>
+        </nav>
+
+        <main class="content">
+            <h1>Salidas (Consumo de Material)</h1>
+            <button class="btn-primary" onclick="showForm()">Registrar Salida</button>
+
+            <div class="card">
+                <h2>Historial de Consumo</h2>
+                <div class="table-header">
+                    <div>Fecha</div>
+                    <div>Materia Prima</div>
+                    <div>Cantidad Usada</div>
+                    <div>Destino (Cofre)</div>
+                    <div>Tipo</div>
+                </div>
+                
+                <div id="lista-salidas">
+                    <p style="padding: 20px; color: #999;">Cargando historial...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Formulario modal -->
+    <div class="overlay" id="overlay">
+        <div class="form-container">
+            <span class="btn-close" onclick="closeForm()">&times;</span>
+            <h3>Registrar Consumo</h3>
+            <form id="formSalida">
+                <label>Materia prima:</label>
+                <select id="selectMateria" class="form-input" required onchange="actualizarUnidad()">
+                    <option value="">Cargando materiales...</option>
+                </select>
+
+                <label>Aplicado al cofre:</label>
+                <select id="selectCofre" class="form-input">
+                    <option value="">Cargando producción...</option>
+                </select>
+                <small style="color:#666; display:block; margin-top:-10px; margin-bottom:10px;">(Dejar en blanco si es merma/desperdicio)</small>
+
+                <label>Cantidad a descontar (<span id="labelUnidad">Unidades</span>):</label>
+                <input type="number" step="0.01" id="inputCantidad" class="form-input" placeholder="Ej: 500" required>
+
+                <label>Tipo de Salida:</label>
+                <select id="selectTipo" class="form-input">
+                    <option value="Produccion">Producción</option>
+                    <option value="Merma/Desperdicio">Merma / Desperdicio</option>
+                    <option value="Ajuste">Ajuste de Inventario</option>
+                </select>
+                
+                <button type="submit" class="btn-primary" style="width: 100%;">Registrar y Descontar</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Variable auxiliar para guardar info de materiales (para saber su unidad)
+        let materialesInfo = {};
+
+        window.onload = function() {
+            cargarSalidas();
+            cargarOpciones(); 
+        };
+
+        async function cargarSalidas() {
+            try {
+                const res = await fetch('/api/salidas');
+                const data = await res.json();
+                const contenedor = document.getElementById('lista-salidas');
+                contenedor.innerHTML = '';
+
+                if (data.length === 0) {
+                    contenedor.innerHTML = '<p style="padding:20px">No hay salidas registradas.</p>';
+                    return;
+                }
+
+                data.forEach(s => {
+                    const fecha = new Date(s.fecha).toLocaleDateString();
+                    const cofreTexto = s.id_cofre ? `Cofre #${s.id_cofre}` : '-';
+                    
+                    const html = `
+                        <div class="table-row">
+                            <div style="font-size: 0.9em; color:#666;">${fecha}</div>
+                            <div style="font-weight:bold;">${s.materia}</div>
+                            <div style="color:#d32f2f; font-weight:bold;">-${s.cantidad_base_usada} ${s.unidad_base}</div>
+                            <div>${cofreTexto}</div>
+                            <div>${s.tipo_salida}</div>
+                        </div>
+                    `;
+                    contenedor.innerHTML += html;
+                });
+            } catch (error) { console.error(error); }
+        }
+
+        async function cargarOpciones() {
+            // 1. Cargar Materiales
+            const resMat = await fetch('/api/inventario');
+            const mats = await resMat.json();
+            const selMat = document.getElementById('selectMateria');
+            selMat.innerHTML = '<option value="">Seleccione material...</option>';
+            
+            mats.forEach(m => {
+                materialesInfo[m.id_materia] = m.unidad_base; // Guardar unidad para mostrarla
+                selMat.innerHTML += `<option value="${m.id_materia}">${m.nombre} (Stock: ${m.cantidad_total_base} ${m.unidad_base})</option>`;
+            });
+
+            // 2. Cargar Cofres Activos (Producción)
+            const resProd = await fetch('/api/produccion');
+            const prods = await resProd.json();
+            const selCofre = document.getElementById('selectCofre');
+            selCofre.innerHTML = '<option value="">-- Ninguno (Uso General) --</option>';
+            
+            // Filtramos solo los que están "En Proceso" para mostrarlos primero
+            prods.forEach(p => {
+                if(p.estado === 'En Proceso') {
+                    selCofre.innerHTML += `<option value="${p.id_cofre}">#${p.id_cofre} - ${p.modelo} (${p.etapa})</option>`;
+                }
+            });
+        }
+
+        function actualizarUnidad() {
+            const id = document.getElementById('selectMateria').value;
+            const label = document.getElementById('labelUnidad');
+            if (id && materialesInfo[id]) {
+                label.innerText = materialesInfo[id];
+            } else {
+                label.innerText = 'Unidades';
+            }
+        }
+
+        document.getElementById('formSalida').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const datos = {
+                id_materia: document.getElementById('selectMateria').value,
+                id_cofre: document.getElementById('selectCofre').value || null,
+                cantidad: document.getElementById('inputCantidad').value,
+                tipo: document.getElementById('selectTipo').value
+            };
+
+            const res = await fetch('/api/salidas', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(datos)
+            });
+
+            const result = await res.json();
+
+            if(res.ok) {
+                alert('¡Salida registrada! Stock actualizado.');
+                closeForm();
+                document.getElementById('formSalida').reset();
+                cargarSalidas();
+                cargarOpciones(); // Recargar para actualizar el stock visible en el select
+            } else {
+                alert('Error: ' + (result.error || 'Error desconocido'));
+            }
+        });
+
+        function showForm() { document.getElementById('overlay').style.display = 'flex'; }
+        function closeForm() { document.getElementById('overlay').style.display = 'none'; }
+    </script>
+</body>
+</html>

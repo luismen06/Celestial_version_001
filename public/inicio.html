@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Inicio - Celestial Servicios</title>
+    <style>
+        :root { --primary-color: #50b8bf; --secondary-color: #fff; --text-color: #333; --danger-color: #e74c3c; --warning-color: #f1c40f; }
+        body { margin: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; display: flex; min-height: 100vh; background-color: #f4f7f6; }
+        .app { display: flex; width: 100%; }
+        
+        /* Sidebar */
+        .nav { width: 240px; background: var(--primary-color); color: white; padding: 20px; height: 100vh; position: sticky; top: 0; box-sizing: border-box; }
+        .nav h3 { margin-top: 0; margin-bottom: 30px; font-size: 1.2rem; }
+        .nav-list { list-style: none; padding: 0; }
+        .nav-item { padding: 12px 15px; cursor: pointer; display: flex; gap: 10px; color: white; border-radius: 8px; transition: 0.3s; margin-bottom: 5px; }
+        .nav-item:hover { background: rgba(255,255,255,0.2); }
+        .nav-item a { text-decoration: none; color: white; width: 100%; display: block; }
+        
+        /* Content */
+        .content { flex: 1; padding: 30px; overflow-y: auto; }
+        h1 { margin-top: 0; color: #2c3e50; margin-bottom: 30px; }
+        
+        /* Dashboard Grid */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; margin-bottom: 30px; }
+        
+        .card { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.02); }
+        .card h2 { margin-top: 0; font-size: 1.1rem; color: #7f8c8d; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+
+        /* Alertas */
+        .alert-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #fff5f5; border-left: 4px solid var(--danger-color); margin-bottom: 10px; border-radius: 4px; }
+        .alert-item strong { color: #c0392b; }
+        .alert-item span { font-size: 0.9rem; color: #555; }
+        .no-alerts { text-align: center; color: #27ae60; padding: 20px; background: #eafaf1; border-radius: 8px; }
+
+        /* Tabla Resumen */
+        .mini-table { width: 100%; border-collapse: collapse; }
+        .mini-table th { text-align: left; padding: 10px; color: #aaa; font-size: 0.85rem; border-bottom: 1px solid #eee; }
+        .mini-table td { padding: 12px 10px; border-bottom: 1px solid #f5f5f5; font-size: 0.95rem; }
+        .mini-table tr:last-child td { border-bottom: none; }
+        
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; background: #e3f2fd; color: #2980b9; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <nav class="nav">
+            <h3>Celestial DB</h3>
+            <ul class="nav-list">
+                <li class="nav-item" style="background: rgba(255,255,255,0.2); font-weight: bold;">Inicio</li>
+                <li class="nav-item"><a href="entradas.html">Entradas</a></li>
+                <li class="nav-item"><a href="salidas.html">Salidas</a></li>
+                <li class="nav-item"><a href="produccion.html">Producción</a></li>
+                <li class="nav-item"><a href="inventario.html">Inventario</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <h1>Panel de Control</h1>
+            
+            <div class="dashboard-grid">
+                <!-- Tarjeta de Alertas de Stock -->
+                <div class="card">
+                    <h2>⚠️ Alertas de Stock Bajo</h2>
+                    <div id="lista-alertas">
+                        <p style="color:#ccc;">Analizando inventario...</p>
+                    </div>
+                </div>
+
+                <!-- Tarjeta de Resumen Rápido -->
+                <div class="card">
+                    <h2>📊 Estado del Sistema</h2>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: center;">
+                        <div style="background: #f8f9fa; padding: 15px; border-radius: 10px;">
+                            <div style="font-size: 2rem; font-weight: bold; color: var(--primary-color);" id="total-materiales">0</div>
+                            <div style="font-size: 0.8rem; color: #666;">Materiales</div>
+                        </div>
+                        <div style="background: #f8f9fa; padding: 15px; border-radius: 10px;">
+                            <div style="font-size: 2rem; font-weight: bold; color: #2980b9;" id="total-produccion">0</div>
+                            <div style="font-size: 0.8rem; color: #666;">En Producción</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tarjeta de Últimas Entradas -->
+            <div class="card">
+                <h2>📥 Últimas 5 Compras Registradas</h2>
+                <table class="mini-table">
+                    <thead>
+                        <tr>
+                            <th>Material</th>
+                            <th>Cantidad</th>
+                            <th>Proveedor</th>
+                            <th>Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-entradas">
+                        <tr><td colspan="4" style="text-align:center; color:#ccc;">Cargando...</td></tr>
+                    </tbody>
+                </table>
+                <div style="margin-top: 15px; text-align: right;">
+                    <a href="entradas.html" style="text-decoration: none; color: var(--primary-color); font-size: 0.9rem; font-weight: bold;">Ver todo &rarr;</a>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        window.onload = function() {
+            cargarAlertasYResumen();
+            cargarUltimasEntradas();
+        };
+
+        async function cargarAlertasYResumen() {
+            try {
+                // 1. Traemos todo el inventario
+                const resInv = await fetch('/api/inventario');
+                const inventario = await resInv.json();
+
+                // 2. Traemos producción para el contador
+                const resProd = await fetch('/api/produccion');
+                const produccion = await resProd.json();
+                const cofresEnProceso = produccion.filter(c => c.estado === 'En Proceso').length;
+
+                // Actualizar contadores
+                document.getElementById('total-materiales').innerText = inventario.length;
+                document.getElementById('total-produccion').innerText = cofresEnProceso;
+
+                // 3. Filtrar Alertas (Stock actual <= Nivel mínimo)
+                const alertas = inventario.filter(m => m.cantidad_total_base <= m.nivel_minimo_base);
+                const divAlertas = document.getElementById('lista-alertas');
+                divAlertas.innerHTML = '';
+
+                if (alertas.length === 0) {
+                    divAlertas.innerHTML = '<div class="no-alerts">✅ Todo el inventario está saludable</div>';
+                } else {
+                    alertas.forEach(m => {
+                        divAlertas.innerHTML += `
+                            <div class="alert-item">
+                                <div>
+                                    <strong>${m.nombre}</strong><br>
+                                    <span>Quedan: ${m.cantidad_total_base} ${m.unidad_base}</span>
+                                </div>
+                                <div class="badge">Mín: ${m.nivel_minimo_base}</div>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function cargarUltimasEntradas() {
+            try {
+                const res = await fetch('/api/entradas');
+                const data = await res.json();
+                const tbody = document.getElementById('tabla-entradas');
+                tbody.innerHTML = '';
+
+                // Tomamos solo las primeras 5 (la API ya las manda ordenadas por fecha DESC)
+                const ultimas5 = data.slice(0, 5);
+
+                if (ultimas5.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">No hay movimientos recientes.</td></tr>';
+                    return;
+                }
+
+                ultimas5.forEach(e => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${e.materia}</strong></td>
+                            <td>${e.cantidad}</td>
+                            <td>${e.proveedor}</td>
+                            <td>${new Date(e.fecha).toLocaleDateString()}</td>
+                        </tr>
+                    `;
+                });
+            } catch (error) { console.error(error); }
+        }
+    </script>
+</body>
+</html>

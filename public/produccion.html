@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Producción - Celestial Servicios</title>
+    <style>
+        /* Estilos Base */
+        :root { --primary-color: #50b8bf; --primary-dark: #008f99; --bg-color: #f4f7f6; --text-color: #333; --white: #ffffff; }
+        body { margin: 0; font-family: 'Segoe UI', 'Roboto', Arial, sans-serif; background-color: var(--bg-color); color: var(--text-color); min-height: 100vh; }
+        .app { display: flex; min-height: 100vh; width: 100%; }
+        
+        .nav { width: 240px; background: var(--primary-color); color: white; padding: 20px; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; box-sizing: border-box; }
+        .nav-list { list-style: none; padding: 0; margin: 0; flex: 1; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 14px 15px; cursor: pointer; color: rgba(255,255,255,0.9); text-decoration: none; border-radius: 8px; margin-bottom: 5px; transition: 0.3s; }
+        .nav-item:hover { background: rgba(255,255,255,0.15); }
+        .nav-item a { text-decoration: none; color: inherit; width: 100%; }
+        
+        .content { flex: 1; padding: 30px; overflow-y: auto; height: 100vh; box-sizing: border-box; }
+        h1 { margin-top: 0; color: #2c3e50; }
+        h2 { color: #444; font-size: 1.2rem; padding: 20px; margin: 0; }
+        .card { background: var(--white); border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 30px; overflow: hidden; border: 1px solid rgba(0,0,0,0.02); }
+        
+        .table-header, .table-row { display: grid; align-items: center; gap: 15px; padding: 15px 25px; }
+        .table-header { background: var(--primary-color); color: white; font-weight: 700; text-transform: uppercase; font-size: 0.85rem; }
+        .table-row { border-bottom: 1px solid #f0f0f0; transition: 0.2s; }
+        .table-row:hover { background-color: #f8fdfe; border-left: 4px solid var(--primary-color); padding-left: 21px; }
+        
+        .grid-realtime { grid-template-columns: 80px 2fr 1.5fr 1fr 120px; }
+
+        .badge { padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; display: inline-block; }
+        .badge-stage { background-color: #e3f2fd; color: #1565c0; }
+        .badge-status { background-color: #e8f5e9; color: #2e7d32; }
+        
+        .btn-primary { background: var(--primary-color); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.3s; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); }
+        .btn-secondary { background: #95a5a6; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+        .btn-small { padding: 5px 10px; font-size: 0.8rem; }
+
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(3px); justify-content: center; align-items: center; z-index: 200; }
+        .form-container { background: white; padding: 30px; border-radius: 20px; max-width: 500px; width: 100%; position: relative; animation: slideUp 0.3s; max-height: 90vh; overflow-y: auto; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .form-input { width: 100%; padding: 10px; border: 2px solid #eee; border-radius: 8px; margin-bottom: 5px; box-sizing: border-box; font-family: inherit; }
+        .form-input:invalid { border-color: #e74c3c; }
+        .form-group { margin-bottom: 15px; }
+        .form-label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; color: #555; }
+        .stock-info { font-size: 0.8rem; color: #e67e22; font-weight: bold; margin-bottom: 10px; display: block; min-height: 18px; }
+        
+        .btn-close { position: absolute; top: 20px; right: 20px; cursor: pointer; font-size: 28px; color: #aaa; line-height: 1; }
+
+        .material-list { border: 1px solid #eee; border-radius: 8px; padding: 10px; margin-bottom: 15px; background: #fafafa; min-height: 50px; }
+        .material-item { display: flex; justify-content: space-between; background: white; padding: 8px; margin-bottom: 5px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); font-size: 0.9rem; }
+        .btn-remove { color: #e74c3c; cursor: pointer; font-weight: bold; margin-left: 10px; }
+        
+        .next-stage-display { background: #e8f5e9; color: #2e7d32; padding: 10px; border-radius: 8px; font-weight: bold; text-align: center; margin-bottom: 15px; border: 1px solid #c8e6c9; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <nav class="nav">
+            <h3>Celestial DB</h3>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="inicio.html">Inicio</a></li>
+                <li class="nav-item"><a href="entradas.html">Entradas</a></li>
+                <li class="nav-item"><a href="salidas.html">Salidas</a></li>
+                <li class="nav-item"><strong>Producción</strong></li>
+                <li class="nav-item"><a href="inventario.html">Inventario</a></li>
+                <li class="nav-item"><a href="recetas.html">Ficha Técnica</a></li> <!-- NUEVO -->
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h1>Gestión de Producción</h1>
+                <button class="btn-primary" onclick="showStartProductionForm()">
+                    + Nueva Producción
+                </button>
+            </div>
+            
+            <div class="card">
+                <h2>Producción en tiempo real</h2>
+                <div class="table-header grid-realtime">
+                    <div>ID</div>
+                    <div>Modelo</div>
+                    <div>Etapa Actual</div>
+                    <div>Estado</div>
+                    <div style="text-align: center;">Acción</div>
+                </div>
+                <div id="lista-produccion">
+                    <p style="padding: 20px; color: #999;">Cargando producción...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal 1: Iniciar Producción -->
+    <div class="overlay" id="startProductionOverlay">
+        <div class="form-container">
+            <span class="btn-close" onclick="closeStartProductionForm()">&times;</span>
+            <h3>Iniciar Producción</h3>
+            <form id="formProduccion">
+                <label class="form-label">Modelo del cofre:</label>
+                <select id="selectModelo" class="form-input" required>
+                    <option value="">Cargando modelos...</option>
+                </select>
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;">Comenzar Orden</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Avanzar Etapa CON TRABAJADOR Y MATERIALES -->
+    <div class="overlay" id="advanceStageOverlay">
+        <div class="form-container">
+            <span class="btn-close" onclick="closeAdvanceStageForm()">&times;</span>
+            <h3>Reporte de Avance</h3>
+            
+            <div style="background: #f0f8ff; padding: 10px; border-radius: 8px; margin-bottom: 20px; color: #0056b3; font-size: 0.9rem;">
+                Cofre ID: <strong>#<span id="displayIdCofre"></span></strong><br>
+                Etapa Actual: <span id="displayEtapaActual" style="font-style: italic;"></span>
+            </div>
+
+            <!-- A: Materiales -->
+            <div style="margin-bottom: 20px; border-top: 1px dashed #ccc; pt-2">
+                <h4 style="margin: 10px 0; color: #555;">1. Materiales Usados</h4>
+                <div style="display: flex; gap: 10px; align-items: flex-start;">
+                    <div style="flex: 2;">
+                        <select id="selectMaterialAvanzar" class="form-input" onchange="configurarLimiteInput()">
+                            <option value="">Seleccionar material...</option>
+                        </select>
+                        <!-- Stock y validación visual -->
+                        <span id="stockDisplay" class="stock-info"></span>
+                    </div>
+                    <input type="number" id="cantidadMaterialAvanzar" class="form-input" placeholder="Cant." style="flex: 1;" min="0">
+                    <button type="button" class="btn-secondary" onclick="agregarMaterialALista()" style="height: 42px;">+</button>
+                </div>
+                <div id="listaMaterialesVisual" class="material-list">
+                    <p style="color: #aaa; text-align: center; font-size: 0.8rem; margin: 5px;">No se han agregado materiales.</p>
+                </div>
+            </div>
+
+            <!-- B: Siguiente Etapa y Trabajador -->
+            <form id="formAvanzar">
+                <input type="hidden" id="idCofreAvanzar">
+                <input type="hidden" id="inputNextStageId"> <!-- ID calculado automáticamente -->
+                
+                <h4 style="margin: 10px 0; color: #555;">2. Responsable y Destino</h4>
+                
+                <label class="form-label">Trabajador Responsable:</label>
+                <select id="selectTrabajadorAvanzar" class="form-input" required>
+                    <option value="">Seleccione trabajador...</option>
+                </select>
+
+                <label class="form-label">Siguiente Paso (Automático):</label>
+                <div id="displaySiguienteEtapa" class="next-stage-display">Calculando...</div>
+                
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;">Guardar y Avanzar</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let materialesParaDescontar = []; 
+        let catalogoMateriales = []; 
+        let catalogoEtapas = []; // Guardaremos las etapas para calcular la siguiente
+
+        window.onload = function() {
+            cargarProduccion();
+            cargarModelos();
+            cargarEtapas();
+            cargarMaterialesParaSelect();
+            cargarTrabajadores(); 
+        };
+
+        // --- LÓGICA DE INPUT SEGURO (NUEVO) ---
+        function configurarLimiteInput() {
+            const id = document.getElementById('selectMaterialAvanzar').value;
+            const input = document.getElementById('cantidadMaterialAvanzar');
+            const display = document.getElementById('stockDisplay');
+            
+            if (!id) {
+                display.innerText = "";
+                input.removeAttribute('max');
+                return;
+            }
+
+            const mat = catalogoMateriales.find(m => m.id_materia == id);
+            if (mat) {
+                const maxStock = parseFloat(mat.cantidad_total_base);
+                display.innerText = `Disponible: ${maxStock} ${mat.unidad_base}`;
+                display.style.color = maxStock <= mat.nivel_minimo_base ? '#e74c3c' : '#e67e22';
+                
+                // BLOQUEO DE INPUT
+                input.max = maxStock; // HTML5 Validation
+                input.value = ""; // Limpiar para evitar errores previos
+            }
+        }
+
+        // --- CARGAS ---
+        async function cargarProduccion() {
+            const res = await fetch('/api/produccion');
+            const data = await res.json();
+            const contenedor = document.getElementById('lista-produccion');
+            contenedor.innerHTML = '';
+            if(data.length === 0) { contenedor.innerHTML = '<p style="padding: 20px;">No hay cofres en producción.</p>'; return; }
+            data.forEach(item => {
+                // Pasamos el ID de la etapa actual también
+                contenedor.innerHTML += `
+                    <div class="table-row grid-realtime">
+                        <div style="font-weight:bold; color:#aaa;">#${item.id_cofre}</div>
+                        <div style="font-weight:bold;">${item.modelo || 'Desconocido'}</div>
+                        <div><span class="badge badge-stage">${item.etapa || 'Inicio'}</span></div>
+                        <div><span class="badge badge-status">${item.estado}</span></div>
+                        <div style="text-align: center;">
+                            <button class="btn-primary btn-small" onclick="abrirModalAvanzar(${item.id_cofre}, '${item.etapa}', ${item.id_etapa_actual})">Avanzar</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        async function cargarModelos() {
+            const res = await fetch('/api/modelos');
+            const modelos = await res.json();
+            const select = document.getElementById('selectModelo');
+            select.innerHTML = '<option value="">Seleccione un modelo...</option>';
+            modelos.forEach(m => select.innerHTML += `<option value="${m.id_modelo}">${m.nombre}</option>`);
+        }
+
+        async function cargarEtapas() {
+            const res = await fetch('/api/etapas');
+            catalogoEtapas = await res.json(); // Guardamos en memoria
+        }
+
+        async function cargarMaterialesParaSelect() {
+            const res = await fetch('/api/inventario');
+            catalogoMateriales = await res.json();
+            const select = document.getElementById('selectMaterialAvanzar');
+            select.innerHTML = '<option value="">Seleccionar material...</option>';
+            catalogoMateriales.forEach(m => {
+                select.innerHTML += `<option value="${m.id_materia}">${m.nombre} (${m.unidad_base})</option>`;
+            });
+        }
+
+        async function cargarTrabajadores() {
+            const res = await fetch('/api/trabajadores');
+            const trabajadores = await res.json();
+            const select = document.getElementById('selectTrabajadorAvanzar');
+            select.innerHTML = '<option value="">Seleccione trabajador...</option>';
+            trabajadores.forEach(t => {
+                select.innerHTML += `<option value="${t.id_trabajador}">${t.nombre}</option>`;
+            });
+        }
+
+        // --- LÓGICA CARRITO ---
+        function agregarMaterialALista() {
+            const select = document.getElementById('selectMaterialAvanzar');
+            const cantidadInput = document.getElementById('cantidadMaterialAvanzar');
+            const idMateria = select.value;
+            const cantidad = parseFloat(cantidadInput.value);
+
+            if(!idMateria || !cantidad || cantidad <= 0) { alert("Datos inválidos."); return; }
+
+            const info = catalogoMateriales.find(m => m.id_materia == idMateria);
+            
+            // Validación estricta antes de agregar
+            if (cantidad > info.cantidad_total_base) {
+                alert(`¡Stock insuficiente! Máximo permitido: ${info.cantidad_total_base}`);
+                cantidadInput.value = info.cantidad_total_base; // Autocorregir al máximo
+                return;
+            }
+
+            materialesParaDescontar.push({ id_materia: idMateria, cantidad: cantidad, nombre: info.nombre, unidad: info.unidad_base });
+            select.value = "";
+            cantidadInput.value = "";
+            cantidadInput.removeAttribute('max'); // Resetear max
+            document.getElementById('stockDisplay').innerText = ""; 
+            actualizarVistaListaMateriales();
+        }
+
+        function actualizarVistaListaMateriales() {
+            const contenedor = document.getElementById('listaMaterialesVisual');
+            contenedor.innerHTML = "";
+            if(materialesParaDescontar.length === 0) {
+                contenedor.innerHTML = '<p style="color: #aaa; text-align: center; font-size: 0.8rem; margin: 5px;">No se han agregado materiales.</p>';
+                return;
+            }
+            materialesParaDescontar.forEach((item, index) => {
+                contenedor.innerHTML += `
+                    <div class="material-item">
+                        <span>${item.nombre}: <strong>${item.cantidad} ${item.unidad}</strong></span>
+                        <span class="btn-remove" onclick="eliminarMaterial(${index})">&times;</span>
+                    </div>`;
+            });
+        }
+
+        function eliminarMaterial(index) {
+            materialesParaDescontar.splice(index, 1);
+            actualizarVistaListaMateriales();
+        }
+
+        // --- MODALES Y CÁLCULO AUTOMÁTICO DE ETAPA ---
+        function abrirModalAvanzar(id, nombreEtapaActual, idEtapaActual) {
+            document.getElementById('idCofreAvanzar').value = id;
+            document.getElementById('displayIdCofre').innerText = id;
+            document.getElementById('displayEtapaActual').innerText = nombreEtapaActual || 'Inicio';
+            
+            // CALCULAR SIGUIENTE ETAPA (Lineal)
+            let indiceActual = catalogoEtapas.findIndex(e => e.id_etapa == idEtapaActual);
+            let siguienteEtapa = catalogoEtapas[indiceActual + 1]; // La que sigue en el array
+
+            const displayNext = document.getElementById('displaySiguienteEtapa');
+            const inputNext = document.getElementById('inputNextStageId');
+
+            if (siguienteEtapa) {
+                displayNext.innerText = `Avanzar a: ${siguienteEtapa.nombre}`;
+                displayNext.style.background = "#e8f5e9"; 
+                inputNext.value = siguienteEtapa.id_etapa;
+            } else {
+                displayNext.innerText = "✅ Proceso Terminado (No hay más etapas)";
+                displayNext.style.background = "#fff3cd"; 
+                inputNext.value = ""; // O manejar lógica de finalización
+            }
+
+            // Resetear formulario
+            materialesParaDescontar = [];
+            actualizarVistaListaMateriales();
+            document.getElementById('selectTrabajadorAvanzar').value = "";
+            document.getElementById('selectMaterialAvanzar').value = "";
+            document.getElementById('stockDisplay').innerText = "";
+            
+            document.getElementById('advanceStageOverlay').style.display = 'flex';
+        }
+
+        function closeAdvanceStageForm() { document.getElementById('advanceStageOverlay').style.display = 'none'; }
+        function showStartProductionForm() { document.getElementById('startProductionOverlay').style.display = 'flex'; }
+        function closeStartProductionForm() { document.getElementById('startProductionOverlay').style.display = 'none'; }
+
+        // --- ENVÍO ---
+        document.getElementById('formAvanzar').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const idCofre = document.getElementById('idCofreAvanzar').value;
+            const nuevaEtapa = document.getElementById('inputNextStageId').value;
+            const idTrabajador = document.getElementById('selectTrabajadorAvanzar').value;
+
+            if (!nuevaEtapa) {
+                alert("Este cofre ya está en la etapa final.");
+                return;
+            }
+
+            // 1. Materiales
+            if (materialesParaDescontar.length > 0) {
+                for (const item of materialesParaDescontar) {
+                    await fetch('/api/salidas', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            id_materia: item.id_materia,
+                            id_cofre: idCofre,
+                            cantidad: item.cantidad,
+                            tipo: 'Produccion'
+                        })
+                    });
+                }
+            }
+
+            // 2. Avanzar + Historial
+            const resAvanzar = await fetch('/api/avanzar', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ 
+                    id_cofre: idCofre, 
+                    id_etapa_nueva: nuevaEtapa,
+                    id_trabajador: idTrabajador
+                })
+            });
+
+            if(resAvanzar.ok) {
+                alert('¡Avance registrado!');
+                closeAdvanceStageForm();
+                cargarProduccion();
+                cargarMaterialesParaSelect(); // Actualizar stocks
+            } else {
+                alert('Error al avanzar.');
+            }
+        });
+
+        document.getElementById('formProduccion').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const modeloId = document.getElementById('selectModelo').value;
+            const res = await fetch('/api/produccion', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id_modelo: modeloId })
+            });
+            if(res.ok) { alert('¡Orden creada!'); closeStartProductionForm(); cargarProduccion(); }
+        });
+    </script>
+</body>
+</html>

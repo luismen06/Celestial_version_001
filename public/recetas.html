@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recetas - Celestial Servicios</title>
+    <style>
+        /* Estilos Base */
+        :root { --primary-color: #50b8bf; --secondary-color: #fff; --text-color: #333; --danger-color: #e74c3c; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; display: flex; min-height: 100vh; background-color: #f4f7f6; }
+        .app { display: flex; width: 100%; }
+        
+        /* Sidebar */
+        .nav { width: 240px; background: var(--primary-color); color: white; padding: 20px; height: 100vh; position: sticky; top: 0; box-sizing: border-box; }
+        .nav-list { list-style: none; padding: 0; }
+        .nav-item { padding: 12px 15px; cursor: pointer; display: flex; gap: 10px; color: white; border-radius: 8px; transition: 0.3s; margin-bottom: 5px; text-decoration: none; }
+        .nav-item:hover { background: rgba(255,255,255,0.2); }
+        .nav-item a { text-decoration: none; color: white; width: 100%; display: block; }
+        
+        /* Content */
+        .content { flex: 1; padding: 30px; overflow-y: auto; }
+        .card { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        
+        .form-row { display: flex; gap: 15px; align-items: flex-end; margin-bottom: 20px; background: #f8f9fa; padding: 15px; border-radius: 10px; border: 1px dashed #ccc; }
+        .form-group { flex: 1; }
+        .form-label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9rem; color: #555; }
+        .form-input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        
+        .btn-primary { background: var(--primary-color); color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-danger { background: var(--danger-color); color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8rem; }
+
+        /* Tabla Ingredientes */
+        .recipe-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .recipe-table th { text-align: left; padding: 10px; background: #f1f1f1; font-size: 0.9rem; color: #666; }
+        .recipe-table td { padding: 10px; border-bottom: 1px solid #eee; }
+        .empty-state { text-align: center; color: #999; padding: 20px; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <nav class="nav">
+            <h3>Celestial DB</h3>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="inicio.html">Inicio</a></li>
+                <li class="nav-item"><a href="entradas.html">Entradas</a></li>
+                <li class="nav-item"><a href="salidas.html">Salidas</a></li>
+                <li class="nav-item"><a href="produccion.html">Producción</a></li>
+                <li class="nav-item"><a href="inventario.html">Inventario</a></li>
+                <li class="nav-item" style="background: rgba(255,255,255,0.2); font-weight: bold;">Ficha Técnica</li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <h1>Ficha Técnica (Recetas)</h1>
+            <p style="color: #666; margin-bottom: 20px;">Define qué materiales se descuentan <strong>automáticamente</strong> al iniciar la producción de un cofre.</p>
+
+            <!-- Selector de Modelo Principal -->
+            <div class="card">
+                <label class="form-label" style="font-size: 1.1rem;">1. Selecciona el Modelo a configurar:</label>
+                <select id="selectModeloPrincipal" class="form-input" style="font-size: 1rem; padding: 12px;" onchange="cargarReceta()">
+                    <option value="">-- Seleccione un modelo --</option>
+                </select>
+            </div>
+
+            <!-- Área de Configuración (Oculta al inicio) -->
+            <div id="areaConfiguracion" style="display: none;">
+                
+                <!-- Formulario Agregar Ingrediente -->
+                <div class="card">
+                    <h3 style="margin-top: 0;">Agregar Material Automático</h3>
+                    <form id="formReceta" class="form-row">
+                        <div class="form-group" style="flex: 2;">
+                            <label class="form-label">Materia Prima:</label>
+                            <select id="selectMaterial" class="form-input" required>
+                                <option value="">Cargando...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Cantidad a descontar:</label>
+                            <input type="number" step="0.01" id="inputCantidad" class="form-input" placeholder="Ej: 200" required>
+                        </div>
+                        <button type="submit" class="btn-primary">Agregar</button>
+                    </form>
+                </div>
+
+                <!-- Lista de Ingredientes -->
+                <div class="card">
+                    <h3 style="margin-top: 0;">Receta Actual</h3>
+                    <table class="recipe-table">
+                        <thead>
+                            <tr>
+                                <th>Materia Prima</th>
+                                <th>Cantidad Automática</th>
+                                <th>Unidad</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-receta">
+                            <!-- JS llenará esto -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        window.onload = function() {
+            cargarModelos();
+            cargarMateriales();
+        };
+
+        async function cargarModelos() {
+            const res = await fetch('/api/modelos');
+            const data = await res.json();
+            const sel = document.getElementById('selectModeloPrincipal');
+            data.forEach(m => {
+                sel.innerHTML += `<option value="${m.id_modelo}">${m.nombre}</option>`;
+            });
+        }
+
+        async function cargarMateriales() {
+            const res = await fetch('/api/inventario');
+            const data = await res.json();
+            const sel = document.getElementById('selectMaterial');
+            sel.innerHTML = '<option value="">Seleccione material...</option>';
+            data.forEach(m => {
+                sel.innerHTML += `<option value="${m.id_materia}">${m.nombre} (${m.unidad_base})</option>`;
+            });
+        }
+
+        async function cargarReceta() {
+            const idModelo = document.getElementById('selectModeloPrincipal').value;
+            const area = document.getElementById('areaConfiguracion');
+            const tbody = document.getElementById('tabla-receta');
+            
+            if (!idModelo) {
+                area.style.display = 'none';
+                return;
+            }
+
+            area.style.display = 'block';
+            tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Cargando...</td></tr>';
+
+            const res = await fetch(`/api/recetas/${idModelo}`);
+            const ingredientes = await res.json();
+
+            tbody.innerHTML = '';
+            if (ingredientes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Este modelo no tiene receta definida aún.</td></tr>';
+                return;
+            }
+
+            ingredientes.forEach(ing => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${ing.materia}</strong></td>
+                        <td style="color: var(--primary-color); font-weight:bold;">${ing.cantidad_estimada}</td>
+                        <td>${ing.unidad_base}</td>
+                        <td>
+                            <button class="btn-danger" onclick="borrarIngrediente(${ing.id_receta})">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        document.getElementById('formReceta').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const idModelo = document.getElementById('selectModeloPrincipal').value;
+            const idMateria = document.getElementById('selectMaterial').value;
+            const cantidad = document.getElementById('inputCantidad').value;
+
+            const res = await fetch('/api/recetas', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id_modelo: idModelo, id_materia: idMateria, cantidad: cantidad })
+            });
+
+            if (res.ok) {
+                document.getElementById('inputCantidad').value = '';
+                document.getElementById('selectMaterial').value = '';
+                cargarReceta(); // Recargar la tabla
+            } else {
+                alert("Error al guardar ingrediente");
+            }
+        });
+
+        async function borrarIngrediente(idReceta) {
+            if(!confirm("¿Seguro que quieres quitar este material de la receta?")) return;
+            
+            const res = await fetch(`/api/recetas/${idReceta}`, { method: 'DELETE' });
+            if(res.ok) cargarReceta();
+        }
+    </script>
+</body>
+</html>

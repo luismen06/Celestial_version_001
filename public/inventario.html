@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario - Celestial Servicios</title>
+    <style>
+        /* --- TUS ESTILOS ORIGINALES --- */
+        :root { --primary-color: #50b8bf; --secondary-color: #fff; --text-color: #333; --danger-color: #f44336; }
+        body { margin: 0; font-family: 'Arial', sans-serif; min-height: 100vh; }
+        .app { display: flex; min-height: 100vh; width: 100%; }
+        .nav { width: 240px; background: var(--primary-color); color: white; padding: 20px; height: 100vh; position: sticky; top: 0; }
+        .nav-list { list-style: none; padding: 0; }
+        .nav-item { padding: 12px 0; cursor: pointer; display: flex; gap: 10px; color: white; }
+        .nav-item a { text-decoration: none; color: white; }
+        .content { flex: 1; padding: 20px; background: var(--secondary-color); overflow-y: auto; }
+        .card { background: white; border-radius: 15px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-top: 20px; }
+        .table-header, .table-row { display: grid; grid-template-columns: 0.5fr 2fr 1fr 1fr 1fr; gap: 15px; padding: 12px 0; border-bottom: 1px solid #eee; align-items: center;}
+        .table-header { font-weight: bold; background: #f5f5f5; }
+        .stock-low { color: var(--danger-color); font-weight: bold; }
+        .stock-high { color: #4caf50; font-weight: bold; }
+        .btn-primary { background: var(--primary-color); color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; }
+        
+        /* Estilos Modal */
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 200; }
+        .form-container { background: white; padding: 30px; border-radius: 15px; max-width: 400px; width: 100%; position: relative; }
+        .form-input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        .btn-close { position: absolute; top: 10px; right: 10px; cursor: pointer; font-size: 24px; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Menú Lateral -->
+        <nav class="nav">
+            <h3>Celestial DB</h3>
+            <ul class="nav-list">
+                <li class="nav-item"><a href="inicio.html">Inicio</a></li>
+                <li class="nav-item"><a href="entradas.html">Entradas</a></li>
+                <li class="nav-item"><a href="salidas.html">Salidas</a></li>
+                <li class="nav-item"><a href="produccion.html">Producción</a></li>
+                <li class="nav-item"><strong>Inventario</strong></li>
+                <li class="nav-item"><a href="recetas.html">Ficha Técnica</a></li> <!-- NUEVO -->
+            </ul>
+        </nav>
+
+        <!-- Contenido Principal -->
+        <main class="content">
+            <h1>Inventario</h1>
+            <button class="btn-primary" onclick="showForm()">Definir Nueva Materia Prima</button>
+            
+            <div class="card">
+                <div class="table-container">
+                    <div class="table-header">
+                        <div>ID</div>
+                        <div>Nombre</div>
+                        <div>Presentación</div>
+                        <div>Stock Base</div>
+                        <div>Unidad</div>
+                    </div>
+                    
+                    <!-- AQUÍ SE PINTARÁN LOS DATOS AUTOMÁTICAMENTE -->
+                    <div id="tabla-cuerpo">
+                        <p style="padding: 20px; color: #888;">Cargando datos...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL CORREGIDO (Sin action="ControladorInventario") -->
+    <div class="overlay" id="addMaterialOverlay">
+        <div class="form-container">
+            <span class="btn-close" onclick="closeAddMaterialForm()">&times;</span>
+            <h3>Nuevo Material</h3>
+            
+            <!-- ID agregado para conectar con JavaScript -->
+            <form id="formInventario">
+                <label>Nombre:</label>
+                <input type="text" id="nombre" class="form-input" placeholder="Ej: Pintura Negra" required>
+                
+                <label>Presentación de compra:</label>
+                <input type="text" id="presentacion" class="form-input" placeholder="Ej: Galón, Caneca">
+                
+                <label>Contenido (Factor conversión):</label>
+                <input type="number" step="0.01" id="contenido" class="form-input" placeholder="Ej: 3785" required>
+                
+                <label>Unidad Base:</label>
+                <select id="unidad" class="form-input">
+                    <option value="Unidad">Unidad</option>
+                    <option value="Mililitros">Mililitros</option>
+                    <option value="Gramos">Gramos</option>
+                    <option value="Centimetros">Centímetros</option>
+                </select>
+
+                <label>Stock Mínimo (Alerta):</label>
+                <input type="number" id="minimo" class="form-input" value="10">
+
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;">Guardar en BD</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCRIPT DE CONEXIÓN CON NODE.JS -->
+    <script>
+        // 1. Función para cargar datos
+        async function cargarInventario() {
+            try {
+                const respuesta = await fetch('/api/inventario'); // Pide datos al servidor
+                const datos = await respuesta.json();
+                
+                const contenedor = document.getElementById('tabla-cuerpo');
+                contenedor.innerHTML = ''; // Limpiar mensaje de carga
+
+                if (datos.length === 0) {
+                    contenedor.innerHTML = '<p style="padding: 20px;">No hay materiales registrados aún.</p>';
+                    return;
+                }
+
+                datos.forEach(m => {
+                    const claseStock = m.cantidad_total_base <= m.nivel_minimo_base ? 'stock-low' : 'stock-high';
+                    
+                    const html = `
+                        <div class="table-row">
+                            <div>#${m.id_materia}</div>
+                            <div>${m.nombre}</div>
+                            <div>${m.presentacion_compra || '-'}</div>
+                            <div class="${claseStock}">${m.cantidad_total_base}</div>
+                            <div>${m.unidad_base}</div>
+                        </div>
+                    `;
+                    contenedor.innerHTML += html;
+                });
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('tabla-cuerpo').innerHTML = '<p style="color:red; padding:20px;">Error conectando al servidor.</p>';
+            }
+        }
+
+        // 2. Función para guardar nuevo material
+        document.getElementById('formInventario').addEventListener('submit', async (e) => {
+            e.preventDefault(); // EVITA QUE LA PÁGINA SE RECARGUE O VAYA A OTRA URL
+            
+            const nuevoMaterial = {
+                nombre: document.getElementById('nombre').value,
+                presentacion_compra: document.getElementById('presentacion').value,
+                contenido_por_presentacion: document.getElementById('contenido').value,
+                unidad_base: document.getElementById('unidad').value,
+                nivel_minimo_base: document.getElementById('minimo').value
+            };
+
+            try {
+                const respuesta = await fetch('/api/inventario', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(nuevoMaterial)
+                });
+
+                if (respuesta.ok) {
+                    alert('¡Materia prima guardada correctamente!');
+                    closeAddMaterialForm();
+                    document.getElementById('formInventario').reset(); // Limpiar formulario
+                    cargarInventario(); // Recargar tabla automáticamente
+                } else {
+                    alert('Error al guardar.');
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Error de conexión.');
+            }
+        });
+
+        // Control de Modales
+        function showForm() { document.getElementById('addMaterialOverlay').style.display = 'flex'; }
+        function closeAddMaterialForm() { document.getElementById('addMaterialOverlay').style.display = 'none'; }
+        
+        // Cargar tabla al iniciar
+        window.onload = cargarInventario;
+    </script>
+</body>
+</html>
